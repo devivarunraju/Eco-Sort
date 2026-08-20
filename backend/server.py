@@ -412,9 +412,8 @@ async def create_scan(body: ScanCreateBody, user: dict = Depends(get_current_use
             "fact": str(d.get("fact", "Proper segregation helps the environment.")),
         })
 
-    # Eco score: 5 points per detection + bonus for variety
-    unique_cats = len({d["category"] for d in detections})
-    eco_delta = len(detections) * 5 + unique_cats * 10
+    # Eco score: flat 10 pts per scan
+    eco_delta = 10
 
     scan_id = uuid.uuid4().hex
     scan_doc = {
@@ -573,6 +572,37 @@ async def get_centers(lat: float, lng: float, user: dict = Depends(get_current_u
     return {"centers": out}
 
 
+# ---------- Level system ----------
+def points_needed_for_level(level: int) -> int:
+    if level <= 1:
+        return 0
+    if level <= 30:
+        return (level - 1) * 100
+    return 3000 + (level - 31) * 200
+
+
+def level_from_score(score: int) -> int:
+    if score < 0:
+        return 1
+    if score < 3000:
+        return score // 100 + 1
+    return 31 + (score - 3000) // 200
+
+
+REWARDS = [
+    {"level": 10, "name": "Recycled Cotton Tote Bag", "description": "Ditch single-use plastic with our organic cotton tote.", "emoji": "\U0001F45C"},
+    {"level": 20, "name": "Bamboo Water Bottle", "description": "Reusable, biodegradable, and beautiful.", "emoji": "\U0001F38B"},
+    {"level": 30, "name": "Organic Cotton Hoodie", "description": "Cozy hoodie with the Eco Sort AI leaf logo.", "emoji": "\U0001F455"},
+    {"level": 40, "name": "Wooden Utensil Travel Set", "description": "Skip disposable cutlery on every meal out.", "emoji": "\U0001F962"},
+    {"level": 50, "name": "Solar-Powered Charger", "description": "Charge devices with clean sunlight.", "emoji": "\U0001F50B"},
+    {"level": 60, "name": "Reusable Straw Set", "description": "Stainless steel straws with a hemp pouch.", "emoji": "\U0001F964"},
+    {"level": 70, "name": "Home Compost Bin", "description": "Turn food scraps into rich soil at home.", "emoji": "\U0001FAB4"},
+    {"level": 80, "name": "Seed Bomb Kit", "description": "Wildflower seed balls to green up your city.", "emoji": "\U0001F331"},
+    {"level": 90, "name": "Beeswax Food Wrap Set", "description": "Replace plastic wrap forever.", "emoji": "\U0001F41D"},
+    {"level": 100, "name": "Recycled Journal Set", "description": "Notebooks made from post-consumer paper.", "emoji": "\U0001F4D3"},
+]
+
+
 # ---------- Stats ----------
 @api_router.get("/me/stats")
 async def me_stats(user: dict = Depends(get_current_user)):
@@ -585,12 +615,37 @@ async def me_stats(user: dict = Depends(get_current_user)):
             if cat in counts:
                 counts[cat] += 1
                 total_items += 1
+    score = int(user.get("eco_score", 0))
+    lvl = level_from_score(score)
+    curr_floor = points_needed_for_level(lvl)
+    next_floor = points_needed_for_level(lvl + 1)
+    span = max(1, next_floor - curr_floor)
     return {
-        "eco_score": user.get("eco_score", 0),
+        "eco_score": score,
         "scan_count": user.get("scan_count", 0),
         "total_items": total_items,
         "by_category": counts,
+        "level": lvl,
+        "next_level": lvl + 1,
+        "current_floor": curr_floor,
+        "next_floor": next_floor,
+        "level_progress": (score - curr_floor) / span,
     }
+
+
+# ---------- Rewards ----------
+@api_router.get("/me/rewards")
+async def me_rewards(user: dict = Depends(get_current_user)):
+    score = int(user.get("eco_score", 0))
+    lvl = level_from_score(score)
+    items = []
+    for r in REWARDS:
+        items.append({
+            **r,
+            "unlocked": lvl >= r["level"],
+            "progress_percent": min(1.0, lvl / r["level"]) if r["level"] > 0 else 1.0,
+        })
+    return {"level": lvl, "eco_score": score, "rewards": items}
 
 
 # ---------- Facts ----------

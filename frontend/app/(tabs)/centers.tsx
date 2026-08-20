@@ -1,12 +1,44 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Platform, Linking as RNLinking } from "react-native";
 import * as Location from "expo-location";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { api } from "@/src/api";
-import { colors, spacing, radius, CATEGORY, CategoryKey } from "@/src/theme";
+import { useThemeColors } from "@/src/theme-context";
+import { spacing, radius, CATEGORY, CategoryKey, ThemeColors } from "@/src/theme";
+
+const makeStyles = (c: ThemeColors) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.surface },
+  header: { padding: spacing.lg, paddingBottom: spacing.sm },
+  title: { fontSize: 26, fontWeight: "700", color: c.onSurface },
+  subtitle: { color: c.muted, fontSize: 13, marginTop: 2 },
+  chipRowWrap: { height: 56, justifyContent: "center" },
+  filterChip: {
+    height: 36, paddingHorizontal: 14, borderRadius: radius.pill,
+    borderWidth: 1, borderColor: c.border, backgroundColor: c.card,
+    alignItems: "center", justifyContent: "center", flexShrink: 0,
+  },
+  filterText: { fontSize: 12, fontWeight: "600", color: c.onSurface },
+  card: { flexDirection: "row", padding: spacing.lg, backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.border, gap: spacing.md },
+  name: { fontSize: 15, fontWeight: "700", color: c.onSurface },
+  address: { color: c.muted, fontSize: 12, marginTop: 2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  meta: { color: c.onSurfaceSecondary, fontSize: 12 },
+  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: spacing.sm },
+  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+  tagText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  rightCol: { alignItems: "center", justifyContent: "space-between" },
+  dist: { fontWeight: "700", color: c.onSurface },
+  dirBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.brandSecondary, alignItems: "center", justifyContent: "center" },
+  empty: { alignItems: "center", padding: spacing.xxxl, gap: spacing.md },
+  emptyTitle: { fontSize: 16, fontWeight: "700", color: c.onSurface },
+  retry: { paddingHorizontal: spacing.lg, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: c.brandPrimary },
+  retryText: { color: c.onBrandPrimary, fontWeight: "700" },
+});
 
 export default function Centers() {
+  const c = useThemeColors();
+  const styles = useMemo(() => makeStyles(c), [c]);
   const [centers, setCenters] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,16 +57,13 @@ export default function Centers() {
       }
       const res = await api.centers(lat, lng);
       setCenters(res.centers);
-    } catch (e: any) {
-      setError(e.message || "Failed to load centers");
-    } finally {
-      setLoading(false);
-    }
+    } catch (e: any) { setError(e.message || "Failed to load centers"); }
+    finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = filter === "all" ? centers : centers.filter((c) => c.types.includes(filter));
+  const filtered = filter === "all" ? centers : centers.filter((x) => x.types.includes(filter));
 
   const openMap = (lat: number, lng: number, name: string) => {
     const label = encodeURIComponent(name);
@@ -54,32 +83,27 @@ export default function Centers() {
       </View>
 
       <View style={styles.chipRowWrap}>
-        <FlatList
-          horizontal
+        <FlatList horizontal
           data={[
-            { key: "all", label: "All", color: colors.onSurface },
+            { key: "all", label: "All", color: c.onSurface },
             ...(Object.keys(CATEGORY) as CategoryKey[]).map((k) => ({ key: k, label: CATEGORY[k].name, color: CATEGORY[k].color })),
           ]}
-          keyExtractor={(i) => i.key}
-          showsHorizontalScrollIndicator={false}
+          keyExtractor={(i) => i.key} showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: spacing.lg }}
           renderItem={({ item }) => {
             const selected = filter === (item.key as any);
             return (
-              <Pressable
-                testID={`centers-filter-${item.key}`}
+              <Pressable testID={`centers-filter-${item.key}`}
                 onPress={() => setFilter(item.key as any)}
-                style={[styles.filterChip, selected && { backgroundColor: item.color, borderColor: item.color }]}
-              >
+                style={[styles.filterChip, selected && { backgroundColor: item.color, borderColor: item.color }]}>
                 <Text style={[styles.filterText, selected && { color: "#fff" }]}>{item.label}</Text>
               </Pressable>
             );
-          }}
-        />
+          }} />
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.brand} style={{ marginTop: spacing.xxl }} />
+        <ActivityIndicator color={c.brand} style={{ marginTop: spacing.xxl }} />
       ) : error ? (
         <View style={styles.empty}>
           <Text style={{ fontSize: 40 }}>📍</Text>
@@ -87,9 +111,7 @@ export default function Centers() {
           <Pressable onPress={load} style={styles.retry}><Text style={styles.retryText}>Retry</Text></Pressable>
         </View>
       ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(i) => i.id}
+        <FlatList data={filtered} keyExtractor={(i) => i.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl }}
           renderItem={({ item }) => (
             <View testID={`center-${item.id}`} style={styles.card}>
@@ -97,16 +119,16 @@ export default function Centers() {
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.address}>{item.address}</Text>
                 <View style={styles.metaRow}>
-                  <Ionicons name="time-outline" size={12} color={colors.muted} />
+                  <Ionicons name="time-outline" size={12} color={c.muted} />
                   <Text style={styles.meta}>{item.hours}</Text>
                 </View>
                 <View style={styles.metaRow}>
-                  <Ionicons name="call-outline" size={12} color={colors.muted} />
+                  <Ionicons name="call-outline" size={12} color={c.muted} />
                   <Text style={styles.meta}>{item.phone}</Text>
                 </View>
                 <View style={styles.chipsRow}>
                   {item.types.map((t: CategoryKey) => (
-                    <View key={t} style={[styles.tag, { backgroundColor: CATEGORY[t]?.color || colors.brand }]}>
+                    <View key={t} style={[styles.tag, { backgroundColor: CATEGORY[t]?.color || c.brand }]}>
                       <Text style={styles.tagText}>{CATEGORY[t]?.name || t}</Text>
                     </View>
                   ))}
@@ -114,11 +136,8 @@ export default function Centers() {
               </View>
               <View style={styles.rightCol}>
                 <Text style={styles.dist}>{item.distance_km} km</Text>
-                <Pressable
-                  testID={`center-directions-${item.id}`}
-                  onPress={() => openMap(item.latitude, item.longitude, item.name)}
-                  style={styles.dirBtn}
-                >
+                <Pressable testID={`center-directions-${item.id}`}
+                  onPress={() => openMap(item.latitude, item.longitude, item.name)} style={styles.dirBtn}>
                   <Ionicons name="navigate" size={16} color="#fff" />
                 </Pressable>
               </View>
@@ -129,38 +148,8 @@ export default function Centers() {
               <Text style={{ fontSize: 40 }}>🔎</Text>
               <Text style={styles.emptyTitle}>No centers match</Text>
             </View>
-          }
-        />
+          } />
       )}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.surface },
-  header: { padding: spacing.lg, paddingBottom: spacing.sm },
-  title: { fontSize: 26, fontWeight: "700", color: colors.onSurface },
-  subtitle: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  chipRowWrap: { height: 56, justifyContent: "center" },
-  filterChip: {
-    height: 36, paddingHorizontal: 14, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff",
-    alignItems: "center", justifyContent: "center", flexShrink: 0,
-  },
-  filterText: { fontSize: 12, fontWeight: "600", color: colors.onSurface },
-  card: { flexDirection: "row", padding: spacing.lg, backgroundColor: "#fff", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, gap: spacing.md },
-  name: { fontSize: 15, fontWeight: "700", color: colors.onSurface },
-  address: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
-  meta: { color: colors.onSurfaceSecondary, fontSize: 12 },
-  chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: spacing.sm },
-  tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
-  tagText: { color: "#fff", fontSize: 10, fontWeight: "700" },
-  rightCol: { alignItems: "center", justifyContent: "space-between" },
-  dist: { fontWeight: "700", color: colors.onSurface },
-  dirBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandSecondary, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", padding: spacing.xxxl, gap: spacing.md },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: colors.onSurface },
-  retry: { paddingHorizontal: spacing.lg, paddingVertical: 10, borderRadius: radius.pill, backgroundColor: colors.brandPrimary },
-  retryText: { color: "#fff", fontWeight: "700" },
-});

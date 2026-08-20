@@ -1,12 +1,23 @@
-import { useEffect } from "react";
-import { View, Text, ActivityIndicator, StyleSheet, Image } from "react-native";
+import { useEffect, useMemo } from "react";
+import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useAuth } from "@/src/auth";
-import { colors, spacing } from "@/src/theme";
+import { useThemeColors } from "@/src/theme-context";
+import { spacing, ThemeColors } from "@/src/theme";
+
+const makeStyles = (c: ThemeColors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.surface, alignItems: "center", justifyContent: "center", padding: spacing.xl },
+  logo: { width: 120, height: 120, borderRadius: 28, marginBottom: spacing.lg },
+  title: { fontSize: 32, fontWeight: "700", color: c.onSurface, letterSpacing: -0.5 },
+  subtitle: { marginTop: spacing.sm, fontSize: 15, color: c.muted },
+});
 
 export default function Index() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const c = useThemeColors();
+  const styles = useMemo(() => makeStyles(c), [c]);
 
   useEffect(() => {
     if (loading) return;
@@ -16,34 +27,10 @@ export default function Index() {
 
   return (
     <View style={styles.container} testID="splash-screen">
-      <View style={styles.logoBox}>
-        <Text style={styles.logo}>🌿</Text>
-      </View>
+      <Image source={require("../assets/images/eco-logo.jpg")} style={styles.logo} contentFit="cover" />
       <Text style={styles.title}>Eco Sort AI</Text>
-      <Text style={styles.subtitle}>Scan. Learn. Sort.</Text>
-      <ActivityIndicator color={colors.brand} style={{ marginTop: spacing.xl }} />
+      <Text style={styles.subtitle}>Sort Smarter. Dispose Better.</Text>
+      <ActivityIndicator color={c.brand} style={{ marginTop: spacing.xl }} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.xl,
-  },
-  logoBox: {
-    width: 96,
-    height: 96,
-    borderRadius: 32,
-    backgroundColor: colors.brandPrimary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.lg,
-  },
-  logo: { fontSize: 56 },
-  title: { fontSize: 32, fontWeight: "700", color: colors.onSurface, letterSpacing: -0.5 },
-  subtitle: { marginTop: spacing.sm, fontSize: 16, color: colors.muted },
-});

@@ -99,5 +99,6 @@ export const api = {
   centers: (lat: number, lng: number) =>
     req<{ centers: any[] }>("GET", `/centers?lat=${lat}&lng=${lng}`),
   stats: () => req<any>("GET", "/me/stats"),
+  rewards: () => req<{ level: number; eco_score: number; rewards: any[] }>("GET", "/me/rewards"),
   facts: () => req<{ facts: string[] }>("GET", "/facts"),
 };

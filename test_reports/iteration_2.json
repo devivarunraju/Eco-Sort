@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 2 (eco-score refactor + rewards + dark mode) verified end-to-end. Backend: 13/13 new pytest cases pass (test_levels_rewards.py) — /me/stats returns all 9 required fields incl. level/next_level/current_floor/next_floor/level_progress; level formula boundaries verified via direct MongoDB writes for scores 0,99,100,2900,2999,3000,3199,3200 all matching expected levels 1/1/2/30/30/31/31/32; /me/rewards returns 10 rewards ordered ascending by level, requires auth (401 without token), unlocked flag correctly toggles per level (level=1→0 unlocked, level=26/score 2500→10&20, level=31/score 3000→10&20&30, level=46/score 6000→10..40); POST /api/scans awards flat eco_delta=10 regardless of Gemini detections and increments user.eco_score by exactly 10 and scan_count by 1; DELETE /api/scans/{id} decrements eco_score by exactly 10 and scan_count by 1. Frontend: Login shows the new logo image asset (assets/images/eco-logo.jpg) and tagline 'Sort Smarter. Dispose Better.'; Home shows Eco Score card with level pill, progress bar, '+10 eco points per scan' subtitle on Scan CTA; New 'Rewards' tab (5th) is present in the bottom nav between Centers and Assistant, opens achievements screen showing all 10 reward cards (reward-10..reward-100 testIDs present), 'How it works' info card mentions '100 pts' and '200 pts', locked cards show a Locked pill with lock icon and 'X levels to go' mini progress (verified 10/10 locked at user level 6); Profile has functional dark-mode-switch — toggling immediately flips surface + text colors, preference persists to localStorage as 'dark' and survives a full page reload; 'Rewards & achievements' row on Profile navigates correctly to /(tabs)/achievements.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "Pressable/View (dependency)", "issue": "Console warning still emitted: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Comes from a library, not app code. Non-blocking (also flagged in iteration_1)."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_levels_rewards.py",
+    "/app/backend/tests/test_ecosort_api.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results_iter2.xml"
+  ],
+  "action_items": [
+    "None blocking. Optional cosmetic: silence the third-party 'pointerEvents deprecated' console warning by bumping the offending dep (safe-area-context or RN internals).",
+    "Nice-to-have: run the new /app/backend/tests/test_levels_rewards.py serially (add -p no:xdist or a per-test lock) — pytest-xdist's parallel workers race on the shared seed user's eco_score, causing occasional false failures. Verified: passes 13/13 serially."
+  ],
+  "critical_code_review_comments": [
+    "server.py level_from_score() and points_needed_for_level() are pure functions — good, but they live alongside 700 lines of route code. Extracting to a leveling.py module would let them be unit-tested without HTTP.",
+    "REWARDS is duplicated on backend (server.py) and frontend (src/theme.ts). If a reward description ever changes, they will drift silently. Consider having the frontend consume /api/me/rewards exclusively and delete the client-side REWARDS constant.",
+    "/api/me/rewards returns progress_percent = min(1.0, lvl / r.level). This treats 'progress toward reward at level 100 while at level 50' as 0.5, which is coarse. If UX wants a smoother bar for near-reward levels, base it on score vs. pointsNeededForLevel(r.level).",
+    "Scan eco_delta is hardcoded to 10 in one place (create_scan) — fine, but exposing it as a constant SCAN_ECO_DELTA at the top of server.py would make it easier to keep the '+10' string in the UI and the increment logic in sync."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_levels_rewards.py (new)"
+  ],
+  "success_rate": {"backend": "100% (13/13 new + 19/19 regression)", "frontend": "100% (all 6 new-feature flows verified: logo, tagline, +10 subtitle, achievements screen, dark mode toggle+persistence, profile→rewards navigation)"},
+  "seed_data_creation": "Directly wrote user.eco_score for test@ecosort.dev to 0/99/100/2900/2999/3000/3199/3200/2500/6000/500 during parametrized boundary tests; final value restored to 145 (original state, scan_count=4) after tests. Uploaded one JPEG for the scan+delete round-trip; scan was deleted at end. No orphaned test users created (only the module reuses the seed).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression = /app/backend/tests/test_ecosort_api.py (iter 1) + /app/backend/tests/test_levels_rewards.py (iter 2). Both hit the public URL via EXPO_PUBLIC_BACKEND_URL. IMPORTANT: run test_levels_rewards.py with 'pytest -o addopts= backend/tests/test_levels_rewards.py' to disable xdist — parallel workers race on the seeded user's eco_score. Frontend testIDs added this iteration: dark-mode-switch, profile-view-rewards, achievements-screen, achievements-level, reward-{10..100}. Test user credentials in /app/memory/test_credentials.md unchanged.",
+  "rca_of_issue": "N/A — no bugs found. Every acceptance criterion in the review request was met."
+}
