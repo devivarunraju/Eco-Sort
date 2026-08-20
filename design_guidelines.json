@@ -1,0 +1,200 @@
+{
+  "app_name": "Eco Sort AI",
+  "personality": "4 Tactile / Playful structure with 8 Hand-Drawn / Journal earthy palette",
+  "personality_one_liner": "An engaging, tactile utility that feels like an interactive nature journal rather than a clinical software tool.",
+  "color": {
+    "surface": "#F9F8F5",
+    "onSurface": "#2A2B29",
+    "surfaceSecondary": "#EBE8E0",
+    "onSurfaceSecondary": "#3A3B39",
+    "surfaceTertiary": "#DEDCD5",
+    "onSurfaceTertiary": "#4A4B49",
+    "surfaceInverse": "#2A2B29",
+    "onSurfaceInverse": "#F9F8F5",
+    "brand": "#6E8C6A",
+    "brandPrimary": "#6E8C6A",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#667F91",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#C17D5B",
+    "onBrandTertiary": "#FFFFFF",
+    "success": "#6E8C6A",
+    "onSuccess": "#FFFFFF",
+    "warning": "#C17D5B",
+    "onWarning": "#FFFFFF",
+    "error": "#AD5D54",
+    "onError": "#FFFFFF",
+    "info": "#667F91",
+    "onInfo": "#FFFFFF",
+    "border": "#DEDCD5",
+    "borderStrong": "#2A2B29",
+    "divider": "#EBE8E0"
+  },
+  "typography": {
+    "displayFontFamily": "Fraunces",
+    "textFontFamily": "Nunito",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous, slightly irregular rhythm. Avoid tight grouping. Touch targets must be oversized.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 2,
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Scanner UI camera overlays and floating action buttons.",
+      "Bottom sheet headers over the camera/result view.",
+      "Sticky headers above scrollable journal/history lists."
+    ],
+    "dont's": [
+      "Cards in standard lists",
+      "Form inputs"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Splash",
+      "purpose": "Launch screen establishing the organic, nature-inspired identity.",
+      "states": {
+        "loading": "Brand logo fading in over textured background",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Full-bleed recycled paper texture background image with a gradient overlay. Centered logo and app name in Fraunces display font."
+    },
+    {
+      "name": "Home Dashboard",
+      "purpose": "Hub for eco gamification, quick facts, and primary entry to scanner.",
+      "states": {
+        "loading": "Skeleton loaders for eco score and recent scans",
+        "empty": "Illustration of a seedling inviting the user to make their first scan.",
+        "error": "Failed to load dashboard data + retry CTA."
+      },
+      "layout": "Scrollable view. Top section: Visual metaphor for Eco Score (e.g., a growing leaf/streak progress ring using brandPrimary). Middle: Large, tactile hero card with botanical background to launch 'Scan Waste' (use image overlay scrim). Bottom: Horizontal scroll of recent scans and quick environmental facts tiles. AI Assistant entry point as a floating action widget or top header action."
+    },
+    {
+      "name": "Scanner",
+      "purpose": "Camera-centric flow to capture or upload waste images.",
+      "states": {
+        "loading": "AI analyzing animation over the frozen frame.",
+        "empty": "Camera viewfinder with frame guidelines.",
+        "error": "Camera permission denied prompt or upload failure."
+      },
+      "layout": "Full-bleed camera feed. Floating glassmorphic controls (gallery upload, flash, close). Prominent pill-shaped capture button. When processing, overlay a soft glass sheet with an animated scanning line."
+    },
+    {
+      "name": "Scan Results",
+      "purpose": "Displays AI classification with bounding boxes and actionable disposal advice.",
+      "states": {
+        "loading": "N/A (handled in Scanner)",
+        "empty": "N/A",
+        "error": "Image unclear, prompting a rescan."
+      },
+      "layout": "Background is the frozen captured image. Render absolute-positioned bounding boxes outlining the detected waste, colored strictly according to the detected category (brandPrimary for Biodegradable, brandSecondary/info for Plastic, brandTertiary/warning for Recyclable, error for Toxic). A @gorhom/bottom-sheet handles the data: large category tag, confidence score, disposal recommendations, and a primary CTA to 'Find Disposal Center'."
+    },
+    {
+      "name": "History",
+      "purpose": "Chronological log of past waste scans.",
+      "states": {
+        "loading": "List skeleton.",
+        "empty": "Recycling chart illustration and 'No scans yet' text.",
+        "error": "Error fetching history + retry button."
+      },
+      "layout": "Vertical list or grid. Each card shows the image thumbnail (with gradient scrim), timestamp, and a prominent color-coded category chip. Generous spacing between items."
+    },
+    {
+      "name": "Disposal Centers",
+      "purpose": "Locate nearby recycling and waste management facilities.",
+      "states": {
+        "loading": "Map skeleton loading.",
+        "empty": "No centers found in the current radius.",
+        "error": "Location permission denied or map load error."
+      },
+      "layout": "Split view: Full-bleed map background with custom markers colored by accepted waste types. A draggable bottom sheet listing the locations, distances, and accepted categories."
+    },
+    {
+      "name": "AI Assistant Chat",
+      "purpose": "Conversational interface for waste-related queries.",
+      "states": {
+        "loading": "Typing indicator bubble.",
+        "empty": "Suggested prompt chips (e.g., 'How to recycle batteries?').",
+        "error": "Failed to send message + tap to retry."
+      },
+      "layout": "Standard chat layout with a textured surface background. User bubbles use surfaceSecondary; AI bubbles use a soft brand-tinted surfaceTertiary. Bottom input bar inside KeyboardAvoidingView."
+    },
+    {
+      "name": "Profile",
+      "purpose": "Manage settings and view lifetime gamification stats.",
+      "states": {
+        "loading": "Profile stats skeleton.",
+        "empty": "N/A",
+        "error": "Failed to load user data."
+      },
+      "layout": "Top section: User avatar and lifetime Eco Score badge. Middle section: 2x2 grid of achievements/badges (leaf icons). Bottom section: Standard settings list items (Notifications, App Theme, Logout) using chevron navigation rhythm."
+    }
+  ],
+  "images": {
+    "texture_background": {
+      "url": "https://images.unsplash.com/photo-1616410731303-6affae095a0a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwyfHxyZWN5Y2xlZCUyMHBhcGVyJTIwdGV4dHVyZSUyMGJhY2tncm91bmQlMjBsaWdodCUyMGNyZWFtfGVufDB8fHx8MTc4NzIxOTU5NXww&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1601662528567-526cd06f6582?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHxyZWN5Y2xlZCUyMHBhcGVyJTIwdGV4dHVyZSUyMGJhY2tncm91bmQlMjBsaWdodCUyMGNyZWFtfGVufDB8fHx8MTc4NzIxOTU5NXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Textured recycled paper background"
+    },
+    "home_botanical_accent": {
+      "url": "https://images.unsplash.com/photo-1521571086300-579bd981bbb6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwyfHxib3RhbmljYWwlMjBwbGFudCUyMGxlYXZlcyUyMGFic3RyYWN0JTIwbWluaW1hbGlzdCUyMG5ldXRyYWwlMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc4NzIxOTU5NXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Minimalist green botanical leaf accent"
+    },
+    "history_empty_state": {
+      "url": "https://images.pexels.com/photos/6990304/pexels-photo-6990304.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Illustrated recycling chart on wood surface"
+    }
+  },
+  "haptics": {
+    "camera_capture": "heavy",
+    "scan_complete": "success",
+    "bottom_sheet_snap": "light",
+    "chat_send": "medium",
+    "category_select": "selection"
+  },
+  "instructions_to_main_agent": [
+    "Use Personality 4 (Tactile) for structure: oversized touch targets (min 56pt), pill shapes, floating tactile cards, but skin it with Personality 8 (Hand-Drawn) aesthetics: earthy matte colors, Fraunces serif display fonts mixed with Nunito body.",
+    "STRICT COLOR CODING FOR WASTE CATEGORIES: You must bind Biodegradable to brandPrimary (#6E8C6A), Plastic to brandSecondary/info (#667F91), Recyclable to brandTertiary/warning (#C17D5B), and Toxic to error (#AD5D54). Do NOT use generic vibrant red/blue/green; use the provided matte, earthy tokens.",
+    "On the Scan Results screen, render the bounding boxes absolutely over the captured image. The border color of the bounding box MUST correspond to the AI-detected category color.",
+    "When applying images (like the texture_background), use an overlay gradient scrim or very low opacity (e.g., 5-8% opacity for the paper texture) to add depth without distracting from the core utility and text contrast.",
+    "For gamification (Eco Score), rely on visual growth metaphors (a growing plant indicator, leaf streaks) instead of rigid numeric scoreboards to keep the tone friendly and non-punitive.",
+    "Ensure glassmorphic surfaces (expo-blur) are used over the camera viewfinder and as the background of the bottom sheet header to maintain a premium mobile-native feel.",
+    "Apply haptics religiously to primary interactions as defined in the haptics block."
+  ]
+}

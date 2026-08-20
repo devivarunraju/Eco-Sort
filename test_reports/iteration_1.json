@@ -1,0 +1,39 @@
+{
+  "summary": "Eco Sort AI MVP first-run testing complete. Backend: 19/19 pytest cases passed against public URL — auth (signup/login/me/logout, dup-400, missing-401), upload + owner-only file access + non-owner 404, scan create (real Gemini vision call returned detections with valid category/color/bbox/disposal/fact/confidence), list/get/delete scans with proper eco_score & scan_count increments/decrements, assistant reply + persisted history (user+assistant messages in order), centers returns 8 seed centers sorted ascending by distance_km, /me/stats returns full shape with all 4 categories. Frontend: mobile viewport 375x667 — login screen renders with logo/google/email/password/toggle, signup with fresh email creates account and navigates to /home, all 5 tabs load (home shows eco score+Scan Waste CTA+category grid; history shows empty state; centers lists 8 real seed centers with distances; assistant received AI reply to composting suggestion; profile shows user info), /scanner route loads without crash (shows Camera permission needed screen — expected on web), logout returns to /login. No deprecated expo packages detected (no expo-av / expo-barcode-scanner / expo-background-fetch).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "Pressable/View (library origin)", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Appears to come from a dependency (likely react-native-safe-area-context / RN internals). Non-blocking. Reference: emitted on /login and /(tabs)/profile screens."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_ecosort_api.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: silence the props.pointerEvents deprecation warning by bumping any library still using the prop (usually a react-native or safe-area-context version). Non-blocking."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 650 lines — acceptable for MVP but consider splitting into routers/ (auth, scans, assistant, centers) before adding more features.",
+    "Storage key is a module-level global (_storage_key) — fine for single-worker, but could race under multiple uvicorn workers. Consider async lock or per-request init.",
+    "get_current_user does date-comparison on session expiry but there is no index on user_sessions.expires_at (no automatic cleanup). Consider a TTL index for hygiene.",
+    "Scan bbox validation only checks length==4; no clamp to [0,1]. AI could return values outside range that render off-canvas on the UI. Consider clamping."
+  ],
+  "updated_files": [
+    "/app/backend/tests/conftest.py (new)",
+    "/app/backend/tests/test_ecosort_api.py (new)"
+  ],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% (all 9 flows verified)"},
+  "seed_data_creation": "Created disposable TEST_ users during testing (TEST_signup_*, TEST_lo_*, TEST_other_*) plus one Playwright signup user qa_<timestamp>@ecosort.dev. Uploaded one JPEG under ecosort-ai/uploads/<test_user_id>/ and its scan was deleted at end of the scan lifecycle test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression suite at /app/backend/tests/test_ecosort_api.py can be re-used. It uses EXPO_PUBLIC_BACKEND_URL from frontend/.env or falls back to the known preview host. Requires Pillow (pip install pillow) — already installed. The seeded user test@ecosort.dev / testpass123 must exist. The scan test hits real Gemini via emergentintegrations and takes ~5-10s; skipped gracefully if AI returns zero detections.",
+  "rca_of_issue": "N/A — no bugs found."
+}
